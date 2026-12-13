@@ -1,24 +1,24 @@
 /**
- * Parses a section file (src/content/**\/*.md).
+ * Parses a section file (src/content/<lang>/**\/*.md).
  *
  * Format:
- *   # Titre de la section
- *   ...mini cours en markdown...
+ *   # Section title
+ *   ...short lesson in markdown...
  *
  *   === quiz ===
- *   ? Question (markdown, peut tenir sur plusieurs lignes)
- *   - [ ] mauvaise réponse
- *   - [x] bonne réponse          (plusieurs [x] = question à choix multiples)
- *   > Explication affichée après la réponse
+ *   ? Question (markdown, may span several lines)
+ *   - [ ] wrong answer
+ *   - [x] right answer            (several [x] = multiple-choice question)
+ *   > Explanation shown after answering
  *
- *   === exercise: Titre de l'exercice ===
- *   consignes en markdown
- *   === starter ===      bloc ```ts``` : code de départ
- *   === solution ===     bloc ```ts``` : solution
- *   === tests ===        bloc ```js``` : async ({ test, expect, mount, mod, lib, sleep }) => { ... }
- *   === preview: NomDuComposant ===   (optionnel) composant affiché dans l'aperçu
- *   === preview: NomDuComposant {"label":"Démo"} ===   … avec des inputs (JSON)
- *   === hints ===        (optionnel) une indication par puce "- "
+ *   === exercise: Exercise title ===
+ *   instructions in markdown
+ *   === starter ===      ```ts``` block: starter code
+ *   === solution ===     ```ts``` block: solution
+ *   === tests ===        ```js``` block: async ({ test, expect, mount, mod, lib, sleep }) => { ... }
+ *   === preview: ComponentName ===   (optional) component rendered in the preview
+ *   === preview: ComponentName {"label":"Demo"} ===   … with inputs (JSON)
+ *   === hints ===        (optional) one hint per "- " bullet
  *
  * Kept free of TypeScript-only runtime syntax so Node can import it with type stripping
  * (scripts/check-exercises.mjs).
@@ -86,7 +86,7 @@ function parseQuiz(text: string): QuizQuestion[] {
   }
   for (const q of questions) {
     q.question = q.question.trim();
-    if (!q.answers.length) throw new Error(`Question sans bonne réponse : ${q.question}`);
+    if (!q.answers.length) throw new Error(`Question without a correct answer: ${q.question}`);
   }
   return questions;
 }
@@ -128,13 +128,13 @@ export function parseSection(id: string, source: string): Section {
         break;
       default: {
         const ex = section.exercise;
-        if (!ex) throw new Error(`[${id}] bloc "${p.kind}" avant "=== exercise ==="`);
+        if (!ex) throw new Error(`[${id}] block "${p.kind}" before "=== exercise ==="`);
         if (p.kind === 'starter') ex.starter = codeBlock(body);
         else if (p.kind === 'solution') ex.solution = codeBlock(body);
         else if (p.kind === 'tests') ex.tests = codeBlock(body);
         else if (p.kind === 'preview') {
           const m = (p.arg ?? '').match(/^(\w+)\s*(\{.*\})?$/);
-          if (!m) throw new Error(`[${id}] preview invalide : ${p.arg}`);
+          if (!m) throw new Error(`[${id}] invalid preview: ${p.arg}`);
           ex.preview = m[1];
           if (m[2]) ex.previewInputs = JSON.parse(m[2]);
         }
@@ -143,7 +143,7 @@ export function parseSection(id: string, source: string): Section {
             .split(/\r?\n/)
             .filter((l) => l.startsWith('- '))
             .map((l) => l.slice(2));
-        else throw new Error(`[${id}] bloc inconnu "${p.kind}"`);
+        else throw new Error(`[${id}] unknown block "${p.kind}"`);
       }
     }
   }

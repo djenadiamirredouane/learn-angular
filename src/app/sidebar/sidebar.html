@@ -1,3 +1,4 @@
+@let t = i18n.t();
 <header class="brand">
   <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
     <path d="M16 2 3 6.6l2 17.2L16 30l11-6.2 2-17.2z" fill="currentColor" />
@@ -5,13 +6,18 @@
   </svg>
   <div>
     <div class="brand-name">Learn Angular</div>
-    <div class="brand-sub">cours · QCM · exercices</div>
+    <div class="brand-sub">{{ t.tagline }}</div>
+  </div>
+  <div class="lang" role="group" [attr.aria-label]="t.language" (click)="$event.stopPropagation()">
+    @for (l of langs; track l) {
+      <button [class.active]="i18n.lang() === l" [attr.aria-pressed]="i18n.lang() === l" (click)="i18n.lang.set(l)">{{ l.toUpperCase() }}</button>
+    }
   </div>
 </header>
 
 <div class="overall">
   <div class="overall-line">
-    <span>Progression</span>
+    <span>{{ t.progress }}</span>
     <span>{{ progress.doneCount() }}/{{ progress.total }}</span>
   </div>
   <div class="meter" role="progressbar" [attr.aria-valuenow]="percent()" aria-valuemin="0" aria-valuemax="100">
@@ -20,7 +26,7 @@
 </div>
 
 <nav class="chapters">
-  @for (ch of chapters; track ch.id; let ci = $index) {
+  @for (ch of chapters(); track ch.id; let ci = $index) {
     <section class="chapter" [class.open]="isOpen(ch.id)">
       <button class="chapter-head" (click)="toggle(ch.id)" [attr.aria-expanded]="isOpen(ch.id)">
         <span class="chapter-num">{{ ci + 1 }}</span>
@@ -33,7 +39,7 @@
             @let st = state(s);
             <li>
               <a [routerLink]="['/lesson', s.id]" routerLinkActive="active">
-                <span class="status" [class]="st" [attr.title]="st === 'done' ? 'Terminé' : st === 'partial' ? 'En cours' : 'À faire'"></span>
+                <span class="status" [class]="st" [attr.title]="st === 'done' ? t.statusDone : st === 'partial' ? t.statusPartial : t.statusTodo"></span>
                 {{ s.title }}
               </a>
             </li>
@@ -45,5 +51,5 @@
 </nav>
 
 <footer class="foot">
-  <button class="link" (click)="resetProgress()">Réinitialiser la progression</button>
+  <button class="link" (click)="resetProgress()">{{ t.resetProgress }}</button>
 </footer>

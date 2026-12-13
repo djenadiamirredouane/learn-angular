@@ -2,7 +2,8 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
-import { CHAPTERS, Section, findSection } from '../content';
+import { CONTENT, Section, findSection } from '../content';
+import { I18n, LANGS } from '../i18n';
 import { ProgressService } from '../progress.service';
 
 @Component({
@@ -12,7 +13,9 @@ import { ProgressService } from '../progress.service';
   styleUrl: './sidebar.css',
 })
 export class Sidebar {
-  protected readonly chapters = CHAPTERS;
+  protected readonly i18n = inject(I18n);
+  protected readonly langs = LANGS;
+  protected readonly chapters = computed(() => CONTENT[this.i18n.lang()].chapters);
   protected readonly progress = inject(ProgressService);
   private readonly router = inject(Router);
 
@@ -25,7 +28,7 @@ export class Sidebar {
   );
   private readonly currentChapter = computed(() => {
     const id = this.currentUrl().split('/').pop()?.split('?')[0] ?? '';
-    return findSection(id)?.chapter.id;
+    return findSection(this.i18n.lang(), id)?.chapter.id;
   });
 
   /** chapters explicitly toggled by the user (open/closed); otherwise only the current one is open */
@@ -54,6 +57,6 @@ export class Sidebar {
   }
 
   resetProgress() {
-    if (confirm('Effacer toute ta progression et ton code sauvegardé ?')) this.progress.resetAll();
+    if (confirm(this.i18n.t().resetProgressConfirm)) this.progress.resetAll();
   }
 }

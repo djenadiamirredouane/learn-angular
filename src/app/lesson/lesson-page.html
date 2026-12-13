@@ -1,15 +1,16 @@
+@let t = i18n.t();
 @if (ref(); as r) {
-  @for (current of [r]; track current.section.id) {
+  @for (current of [r]; track current) {
     <div class="lesson-scroll">
       <article class="lesson">
-        <p class="crumb">Chapitre {{ current.chapterIndex + 1 }} · {{ current.chapter.title }}</p>
+        <p class="crumb">{{ t.chapter }} {{ current.chapterIndex + 1 }} · {{ current.chapter.title }}</p>
         <h1>{{ current.section.title }}</h1>
         <div class="prose" [innerHTML]="current.section.lesson | md"></div>
 
         <nav class="pager">
           @if (prev(); as p) {
             <a class="pager-link" [routerLink]="['/lesson', p.section.id]">
-              <span class="pager-dir">← Précédent</span>
+              <span class="pager-dir">{{ t.previous }}</span>
               <span class="pager-title">{{ p.section.title }}</span>
             </a>
           } @else {
@@ -17,7 +18,7 @@
           }
           @if (next(); as n) {
             <a class="pager-link next" [routerLink]="['/lesson', n.section.id]">
-              <span class="pager-dir">Suivant →</span>
+              <span class="pager-dir">{{ t.next }}</span>
               <span class="pager-title">{{ n.section.title }}</span>
             </a>
           }
@@ -29,17 +30,17 @@
       <div class="tabs" role="tablist">
         @if (current.section.exercise) {
           <button role="tab" class="tab" [class.active]="tab() === 'exercise'" [attr.aria-selected]="tab() === 'exercise'" (click)="tab.set('exercise')">
-            Exercice
+            {{ t.tabExercise }}
             @if (status().exerciseDone) {
-              <span class="dot ok" aria-label="validé"></span>
+              <span class="dot ok" [attr.aria-label]="t.passed"></span>
             }
           </button>
         }
         <button role="tab" class="tab" [class.active]="tab() === 'quiz'" [attr.aria-selected]="tab() === 'quiz'" (click)="tab.set('quiz')">
-          QCM
+          {{ t.tabQuiz }}
           <span class="count">{{ current.section.quiz.length }}</span>
           @if (status().quizDone) {
-            <span class="dot ok" aria-label="réussi"></span>
+            <span class="dot ok" [attr.aria-label]="t.passed"></span>
           }
         </button>
       </div>
@@ -57,8 +58,8 @@
 } @else {
   <div class="lesson-scroll">
     <article class="lesson">
-      <h1>Section introuvable</h1>
-      <p><a routerLink="/">Retour au début</a></p>
+      <h1>{{ t.notFound }}</h1>
+      <p><a routerLink="/">{{ t.backToStart }}</a></p>
     </article>
   </div>
 }

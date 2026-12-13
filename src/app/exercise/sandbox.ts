@@ -1,4 +1,5 @@
 import { Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { I18n, Lang } from '../i18n';
 
 export interface TestResult {
   name: string;
@@ -18,6 +19,7 @@ export interface RunRequest {
   tests: string;
   preview?: string;
   previewInputs?: Record<string, unknown>;
+  lang?: Lang;
 }
 
 /**
@@ -26,7 +28,7 @@ export interface RunRequest {
  */
 @Component({
   selector: 'app-sandbox',
-  template: `<iframe #frame src="runner/index.html" title="Aperçu de l'exercice"></iframe>`,
+  template: `<iframe #frame src="runner/index.html" [title]="i18n.t().preview"></iframe>`,
   styles: `
     :host { display: block; }
     iframe { display: block; width: 100%; height: 100%; border: 0; background: white; }
@@ -34,6 +36,7 @@ export interface RunRequest {
 })
 export class Sandbox {
   private readonly frame = viewChild.required<ElementRef<HTMLIFrameElement>>('frame');
+  protected readonly i18n = inject(I18n);
   readonly ready = signal(false);
 
   private nextId = 1;
@@ -68,7 +71,7 @@ export class Sandbox {
         this.pending.delete(id);
         resolve({
           results: [],
-          fatal: "Délai dépassé : le code ne rend pas la main (boucle infinie ?). Recharge la page si l'aperçu est bloqué.",
+          fatal: this.i18n.t().timeout,
           logs: [],
           hasPreview: false,
         });
@@ -77,7 +80,7 @@ export class Sandbox {
         clearTimeout(timer);
         resolve(r);
       });
-      this.frame().nativeElement.contentWindow!.postMessage({ type: 'run', id, ...req }, '*');
+      this.frame().nativeElement.contentWindow!.postMessage({ type: 'run', id, lang: this.i18n.lang(), ...req }, '*');
     });
   }
 }

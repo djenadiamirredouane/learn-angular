@@ -50,6 +50,65 @@ const lib = {
 };
 
 /* ------------------------------------------------------------------------------------------ */
+/* Messages (the language is sent with each run request)                                       */
+/* ------------------------------------------------------------------------------------------ */
+
+type Lang = 'en' | 'fr';
+let lang: Lang = 'en';
+
+const MESSAGES = {
+  en: {
+    line: (l: number, c: number) => `Line ${l}:${c}`,
+    moduleNotFound: (n: string) => `Module not available in the sandbox: "${n}"`,
+    opposite: (m: string) => `Expected the opposite: ${m}`,
+    expectedGot: (e: string, a: string) => `expected ${e}, got ${a}`,
+    truthy: (a: string) => `expected a truthy value, got ${a}`,
+    falsy: (a: string) => `expected a falsy value, got ${a}`,
+    defined: 'expected a defined value',
+    nullGot: (a: string) => `expected null, got ${a}`,
+    contain: (a: string, i: string) => `expected ${a} to contain ${i}`,
+    length: (n: number, a: string) => `expected a length of ${n}, got ${a}`,
+    greater: (n: number, a: string) => `expected > ${n}, got ${a}`,
+    less: (n: number, a: string) => `expected < ${n}, got ${a}`,
+    instance: (n: string) => `expected an instance of ${n}`,
+    match: (a: string, re: string) => `expected ${a} to match ${re}`,
+    toThrow: 'expected an exception',
+    anonymous: 'anonymous',
+    componentMissing: 'Component not found: make sure it is exported (export class ...)',
+    elementMissing: (s: string) => `Element not found in the template: "${s}"`,
+    timeout: (ms: number) => `Timed out (${ms} ms)`,
+    preview: 'Preview',
+    syntax: 'Syntax error',
+    error: 'Error',
+  },
+  fr: {
+    line: (l: number, c: number) => `Ligne ${l}:${c}`,
+    moduleNotFound: (n: string) => `Module introuvable dans le bac à sable : "${n}"`,
+    opposite: (m: string) => `Attendu le contraire : ${m}`,
+    expectedGot: (e: string, a: string) => `attendu ${e}, reçu ${a}`,
+    truthy: (a: string) => `attendu une valeur vraie, reçu ${a}`,
+    falsy: (a: string) => `attendu une valeur fausse, reçu ${a}`,
+    defined: 'attendu une valeur définie',
+    nullGot: (a: string) => `attendu null, reçu ${a}`,
+    contain: (a: string, i: string) => `attendu que ${a} contienne ${i}`,
+    length: (n: number, a: string) => `attendu une longueur de ${n}, reçu ${a}`,
+    greater: (n: number, a: string) => `attendu > ${n}, reçu ${a}`,
+    less: (n: number, a: string) => `attendu < ${n}, reçu ${a}`,
+    instance: (n: string) => `attendu une instance de ${n}`,
+    match: (a: string, re: string) => `attendu que ${a} corresponde à ${re}`,
+    toThrow: 'attendu une exception',
+    anonymous: 'anonyme',
+    componentMissing: "Composant introuvable : vérifie qu'il est bien exporté (export class ...)",
+    elementMissing: (s: string) => `Élément introuvable dans le template : "${s}"`,
+    timeout: (ms: number) => `Délai dépassé (${ms} ms)`,
+    preview: 'Aperçu',
+    syntax: 'Erreur de syntaxe',
+    error: 'Erreur',
+  },
+};
+const M = () => MESSAGES[lang];
+
+/* ------------------------------------------------------------------------------------------ */
 /* TypeScript -> JS, with the decorators the Angular CLI adds for signal-based APIs in JIT     */
 /* ------------------------------------------------------------------------------------------ */
 
@@ -182,7 +241,7 @@ function transpile(code: string): string {
         const text = ts.flattenDiagnosticMessageText(d.messageText, '\n');
         if (d.file && d.start != null) {
           const { line, character } = d.file.getLineAndCharacterOfPosition(d.start);
-          return `Ligne ${line + 1}:${character + 1} — ${text}`;
+          return `${M().line(line + 1, character + 1)} — ${text}`;
         }
         return text;
       })
@@ -196,7 +255,7 @@ function evaluate(js: string): Record<string, any> {
   const module = { exports: {} as Record<string, any> };
   const require = (name: string) => {
     if (name in modules) return modules[name];
-    throw new Error(`Module introuvable dans le bac à sable : "${name}"`);
+    throw new Error(M().moduleNotFound(name));
   };
   // eslint-disable-next-line no-new-func
   const fn = new Function('require', 'exports', 'module', '__ng', js);
@@ -212,7 +271,7 @@ class AssertionError extends Error {}
 
 function fmt(v: unknown): string {
   if (typeof v === 'string') return JSON.stringify(v);
-  if (typeof v === 'function') return `[Function ${(v as any).name || 'anonyme'}]`;
+  if (typeof v === 'function') return `[Function ${(v as any).name || M().anonymous}]`;
   try {
     const s = JSON.stringify(v);
     return s === undefined ? String(v) : s;
@@ -234,26 +293,26 @@ function deepEqual(a: any, b: any): boolean {
 function expect(actual: any) {
   const make = (negate: boolean) => {
     const check = (pass: boolean, msg: string) => {
-      if (pass === negate) throw new AssertionError(negate ? `Attendu le contraire : ${msg}` : msg);
+      if (pass === negate) throw new AssertionError(negate ? M().opposite(msg) : msg);
     };
+    const m = M();
     return {
-      toBe: (exp: any) => check(Object.is(actual, exp), `attendu ${fmt(exp)}, reçu ${fmt(actual)}`),
-      toEqual: (exp: any) => check(deepEqual(actual, exp), `attendu ${fmt(exp)}, reçu ${fmt(actual)}`),
-      toBeTruthy: () => check(!!actual, `attendu une valeur vraie, reçu ${fmt(actual)}`),
-      toBeFalsy: () => check(!actual, `attendu une valeur fausse, reçu ${fmt(actual)}`),
-      toBeDefined: () => check(actual !== undefined, `attendu une valeur définie`),
-      toBeNull: () => check(actual === null, `attendu null, reçu ${fmt(actual)}`),
+      toBe: (exp: any) => check(Object.is(actual, exp), m.expectedGot(fmt(exp), fmt(actual))),
+      toEqual: (exp: any) => check(deepEqual(actual, exp), m.expectedGot(fmt(exp), fmt(actual))),
+      toBeTruthy: () => check(!!actual, m.truthy(fmt(actual))),
+      toBeFalsy: () => check(!actual, m.falsy(fmt(actual))),
+      toBeDefined: () => check(actual !== undefined, m.defined),
+      toBeNull: () => check(actual === null, m.nullGot(fmt(actual))),
       toContain: (item: any) =>
         check(
           actual != null && (typeof actual === 'string' ? actual.includes(item) : Array.from(actual).includes(item)),
-          `attendu que ${fmt(actual)} contienne ${fmt(item)}`,
+          m.contain(fmt(actual), fmt(item)),
         ),
-      toHaveLength: (n: number) =>
-        check(actual?.length === n, `attendu une longueur de ${n}, reçu ${fmt(actual?.length)}`),
-      toBeGreaterThan: (n: number) => check(actual > n, `attendu > ${n}, reçu ${fmt(actual)}`),
-      toBeLessThan: (n: number) => check(actual < n, `attendu < ${n}, reçu ${fmt(actual)}`),
-      toBeInstanceOf: (c: any) => check(actual instanceof c, `attendu une instance de ${c?.name}`),
-      toMatch: (re: RegExp) => check(re.test(String(actual)), `attendu que ${fmt(actual)} corresponde à ${re}`),
+      toHaveLength: (n: number) => check(actual?.length === n, m.length(n, fmt(actual?.length))),
+      toBeGreaterThan: (n: number) => check(actual > n, m.greater(n, fmt(actual))),
+      toBeLessThan: (n: number) => check(actual < n, m.less(n, fmt(actual))),
+      toBeInstanceOf: (c: any) => check(actual instanceof c, m.instance(c?.name)),
+      toMatch: (re: RegExp) => check(re.test(String(actual)), m.match(fmt(actual), String(re))),
       toThrow: () => {
         let threw = false;
         try {
@@ -261,7 +320,7 @@ function expect(actual: any) {
         } catch {
           threw = true;
         }
-        check(threw, `attendu une exception`);
+        check(threw, m.toThrow);
       },
     };
   };
@@ -283,7 +342,7 @@ interface MountOptions {
 
 async function mount(component: core.Type<unknown>, opts: MountOptions = {}) {
   if (typeof component !== 'function') {
-    throw new AssertionError(`Composant introuvable : vérifie qu'il est bien exporté (export class ...)`);
+    throw new AssertionError(M().componentMissing);
   }
   const app = await platformBrowser.createApplication({
     providers: [core.provideZonelessChangeDetection(), ...((opts.providers as any[]) ?? [])],
@@ -305,7 +364,7 @@ async function mount(component: core.Type<unknown>, opts: MountOptions = {}) {
   const q = (sel: string) => host.querySelector(sel) as HTMLElement | null;
   const must = (sel: string) => {
     const el = q(sel);
-    if (!el) throw new AssertionError(`Élément introuvable dans le template : "${sel}"`);
+    if (!el) throw new AssertionError(M().elementMissing(sel));
     return el;
   };
   const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
@@ -388,6 +447,7 @@ interface RunRequest {
   tests: string;
   preview?: string;
   previewInputs?: Record<string, unknown>;
+  lang?: Lang;
 }
 
 interface TestResult {
@@ -399,10 +459,11 @@ interface TestResult {
 const withTimeout = <T>(p: Promise<T>, ms: number) =>
   Promise.race([
     p,
-    new Promise<T>((_, rej) => setTimeout(() => rej(new Error(`Délai dépassé (${ms} ms)`)), ms)),
+    new Promise<T>((_, rej) => setTimeout(() => rej(new Error(M().timeout(ms))), ms)),
   ]);
 
 async function run(req: RunRequest) {
+  lang = req.lang === 'fr' ? 'fr' : 'en';
   destroyAll();
   logs = [];
   const results: TestResult[] = [];
@@ -432,11 +493,11 @@ async function run(req: RunRequest) {
       try {
         await mount(mod[req.preview], { target: preview(), inputs: req.previewInputs });
       } catch (e: any) {
-        logs.push({ level: 'error', text: `Aperçu : ${e?.message ?? e}` });
+        logs.push({ level: 'error', text: `${M().preview}: ${e?.message ?? e}` });
       }
     }
   } catch (e: any) {
-    fatal = e instanceof SyntaxError ? `Erreur de syntaxe\n${e.message}` : `${e?.name ?? 'Erreur'} : ${e?.message ?? e}`;
+    fatal = e instanceof SyntaxError ? `${M().syntax}\n${e.message}` : `${e?.name ?? M().error}: ${e?.message ?? e}`;
   }
 
   parent.postMessage(

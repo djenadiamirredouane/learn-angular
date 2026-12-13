@@ -1,5 +1,6 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { I18n } from './i18n';
 import { Sidebar } from './sidebar/sidebar';
 
 @Component({
@@ -8,7 +9,7 @@ import { Sidebar } from './sidebar/sidebar';
   template: `
     <div class="shell" [class.nav-open]="navOpen()">
       <app-sidebar class="sidebar" (click)="navOpen.set(false)" />
-      <button class="nav-toggle" (click)="navOpen.set(!navOpen())" aria-label="Chapitres">☰</button>
+      <button class="nav-toggle" (click)="navOpen.set(!navOpen())" [attr.aria-label]="i18n.t().menu">☰</button>
       <main class="main">
         <router-outlet />
       </main>
@@ -72,5 +73,6 @@ import { Sidebar } from './sidebar/sidebar';
   `,
 })
 export class App {
+  protected readonly i18n = inject(I18n);
   protected readonly navOpen = signal(false);
 }

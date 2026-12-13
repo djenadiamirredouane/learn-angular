@@ -1,15 +1,16 @@
 import { Injectable, computed, effect, signal } from '@angular/core';
-import { SECTIONS } from './content';
+import { SECTION_IDS } from './content';
+import { LANGS, Lang } from './i18n';
 
 interface SectionProgress {
-  /** index of chosen answers per question */
+  /** index of chosen answers per question (same question order in every language) */
   quiz?: Record<number, number[]>;
   quizDone?: boolean;
   exerciseDone?: boolean;
 }
 
 const KEY = 'learn-angular.progress.v1';
-const CODE_KEY = (id: string) => `learn-angular.code.${id}`;
+const CODE_KEY = (lang: Lang, id: string) => `learn-angular.code.${lang}.${id}`;
 
 function load(): Record<string, SectionProgress> {
   try {
@@ -19,15 +20,13 @@ function load(): Record<string, SectionProgress> {
   }
 }
 
-/** Local progress, persisted in localStorage. */
+/** Local progress, persisted in localStorage and shared between languages. */
 @Injectable({ providedIn: 'root' })
 export class ProgressService {
   private readonly state = signal<Record<string, SectionProgress>>(load());
 
-  readonly doneCount = computed(
-    () => SECTIONS.filter((s) => this.isSectionDone(s.section.id, s.section.exercise != null)).length,
-  );
-  readonly total = SECTIONS.length;
+  readonly doneCount = computed(() => SECTION_IDS.filter((s) => this.isSectionDone(s.id, s.hasExercise)).length);
+  readonly total = SECTION_IDS.length;
 
   constructor() {
     effect(() => {
@@ -64,18 +63,19 @@ export class ProgressService {
     return !!p?.quizDone && (!hasExercise || !!p.exerciseDone);
   }
 
-  loadCode(id: string): string | null {
+  /** Draft code is kept per language: starter code differs (texts expected by the tests). */
+  loadCode(lang: Lang, id: string): string | null {
     try {
-      return localStorage.getItem(CODE_KEY(id));
+      return localStorage.getItem(CODE_KEY(lang, id));
     } catch {
       return null;
     }
   }
 
-  saveCode(id: string, code: string | null) {
+  saveCode(lang: Lang, id: string, code: string | null) {
     try {
-      if (code == null) localStorage.removeItem(CODE_KEY(id));
-      else localStorage.setItem(CODE_KEY(id), code);
+      if (code == null) localStorage.removeItem(CODE_KEY(lang, id));
+      else localStorage.setItem(CODE_KEY(lang, id), code);
     } catch {
       /* ignore */
     }
@@ -84,7 +84,7 @@ export class ProgressService {
   resetAll() {
     this.state.set({});
     try {
-      for (const s of SECTIONS) localStorage.removeItem(CODE_KEY(s.section.id));
+      for (const s of SECTION_IDS) for (const lang of LANGS) localStorage.removeItem(CODE_KEY(lang, s.id));
     } catch {
       /* ignore */
     }

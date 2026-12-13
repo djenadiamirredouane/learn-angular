@@ -1,9 +1,10 @@
+@let t = i18n.t();
 <section class="brief" [class.closed]="!instructionsOpen()">
   <button class="brief-head" (click)="instructionsOpen.set(!instructionsOpen())" [attr.aria-expanded]="instructionsOpen()">
-    <span class="kicker">Exercice</span>
+    <span class="kicker">{{ t.exercise }}</span>
     <span class="brief-title">{{ exercise().title }}</span>
     @if (done()) {
-      <span class="chip ok">✓ validé</span>
+      <span class="chip ok">{{ t.validated }}</span>
     }
     <span class="chevron" aria-hidden="true">▾</span>
   </button>
@@ -15,22 +16,22 @@
 <div class="toolbar">
   <button class="btn primary" (click)="run()" [disabled]="running()">
     @if (running()) {
-      <span class="spinner" aria-hidden="true"></span> Exécution…
+      <span class="spinner" aria-hidden="true"></span> {{ t.running }}
     } @else {
-      ▶ Lancer les tests
+      {{ t.runTests }}
     }
   </button>
-  <kbd class="shortcut">Ctrl + Entrée</kbd>
+  <kbd class="shortcut">{{ t.shortcut }}</kbd>
   <span class="spacer"></span>
   @if (exercise().hints.length) {
     <button class="btn ghost" (click)="hintsShown.set(hintsShown() + 1)" [disabled]="hintsShown() >= exercise().hints.length">
-      💡 Indice @if (hintsShown()) { ({{ hintsShown() }}/{{ exercise().hints.length }}) }
+      {{ t.hint }} @if (hintsShown()) { ({{ hintsShown() }}/{{ exercise().hints.length }}) }
     </button>
   }
   <button class="btn ghost" (click)="showSolution.set(!showSolution())">
-    {{ showSolution() ? 'Masquer la solution' : 'Solution' }}
+    {{ showSolution() ? t.hideSolution : t.solution }}
   </button>
-  <button class="btn ghost" (click)="reset()" [disabled]="!modified()" title="Revenir au code de départ">↺</button>
+  <button class="btn ghost" (click)="reset()" [disabled]="!modified()" [title]="t.resetTitle" [attr.aria-label]="t.resetTitle">↺</button>
 </div>
 
 @if (hintsShown()) {
@@ -48,8 +49,8 @@
 @if (showSolution()) {
   <section class="solution">
     <header>
-      <span>Solution</span>
-      <button class="btn small" (click)="useSolution()">Copier dans l'éditeur</button>
+      <span>{{ t.solution }}</span>
+      <button class="btn small" (click)="useSolution()">{{ t.copyToEditor }}</button>
     </header>
     <div class="editor-wrap solution-editor">
       <app-code-editor [value]="exercise().solution" [readOnly]="true" />
@@ -61,25 +62,25 @@
   <section class="results" [class.success]="success()" [class.failure]="!success()" aria-live="polite">
     <header class="results-head">
       @if (r.fatal) {
-        <strong>✗ Le code ne s'exécute pas</strong>
+        <strong>{{ t.codeFails }}</strong>
       } @else if (success()) {
-        <strong>✓ Bravo, tous les tests passent !</strong>
+        <strong>{{ t.allPass }}</strong>
         <span>{{ passed() }}/{{ total() }}</span>
       } @else {
-        <strong>{{ passed() }}/{{ total() }} tests passent</strong>
+        <strong>{{ t.testsPass(passed(), total()) }}</strong>
       }
     </header>
     @if (r.fatal) {
       <pre class="fatal">{{ r.fatal }}</pre>
     }
     <ul class="tests">
-      @for (t of r.results; track $index) {
-        <li [class.ok]="t.ok" [class.ko]="!t.ok">
-          <span class="mark" aria-hidden="true">{{ t.ok ? '✓' : '✗' }}</span>
+      @for (test of r.results; track $index) {
+        <li [class.ok]="test.ok" [class.ko]="!test.ok">
+          <span class="mark" aria-hidden="true">{{ test.ok ? '✓' : '✗' }}</span>
           <div>
-            <div class="test-name">{{ t.name }}</div>
-            @if (t.error) {
-              <div class="test-error">{{ t.error }}</div>
+            <div class="test-name">{{ test.name }}</div>
+            @if (test.error) {
+              <div class="test-error">{{ test.error }}</div>
             }
           </div>
         </li>
@@ -89,13 +90,13 @@
 }
 
 <section class="preview" [class.hidden]="!result()?.hasPreview">
-  <header>Aperçu <span class="muted">(interactif)</span></header>
+  <header>{{ t.preview }} <span class="muted">{{ t.interactive }}</span></header>
   <app-sandbox class="preview-frame" />
 </section>
 
 @if (result()?.logs?.length) {
   <section class="console">
-    <header>Console</header>
+    <header>{{ t.console }}</header>
     @for (l of result()!.logs; track $index) {
       <div class="log" [class]="l.level">{{ l.text }}</div>
     }

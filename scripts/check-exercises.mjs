@@ -1,10 +1,12 @@
-// Checks every section of src/content:
+// Checks every section of src/content/<lang>/:
 //   - the markdown parses (lesson, quiz, exercise)
 //   - the SOLUTION passes all tests
 //   - the STARTER fails at least one test (otherwise the exercise is pointless)
+//   - every language has the same sections, with the same quiz structure and answers
+//     (progress is shared between languages, so they must stay aligned)
 // Runs the real sandbox (public/runner) in headless Edge/Chrome through playwright-core.
 //
-// usage: npm run check:exercises [-- filtre]
+// usage: npm run check:exercises [-- filter]      e.g. -- en/   or   -- signals
 import http from 'node:http';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, extname, relative } from 'node:path';
@@ -13,12 +15,49 @@ import { parseSection } from '../src/app/content/parse.ts';
 
 const filter = process.argv[2] ?? '';
 const root = 'src/content';
+const LANGS = ['en', 'fr'];
 
-const files = readdirSync(root, { recursive: true })
+let problems = 0;
+const fail = (msg) => {
+  problems++;
+  console.log('  ✗ ' + msg);
+};
+
+const all = readdirSync(root, { recursive: true })
+  .map((f) => String(f).replace(/\\/g, '/'))
   .filter((f) => f.endsWith('.md'))
-  .map((f) => join(root, f))
-  .filter((f) => f.replace(/\\/g, '/').includes(filter))
   .sort();
+
+// --- cross-language consistency (always on the full set) ---------------------------------------
+const byLang = Object.fromEntries(LANGS.map((l) => [l, all.filter((f) => f.startsWith(l + '/')).map((f) => f.slice(3))]));
+const idOf = (file) => file.split('/').pop().replace(/^\d+-/, '').replace(/\.md$/, '');
+console.log('Languages');
+for (const lang of LANGS.slice(1)) {
+  const missing = byLang.en.filter((f) => !byLang[lang].includes(f));
+  const extra = byLang[lang].filter((f) => !byLang.en.includes(f));
+  for (const f of missing) fail(`${lang}/${f} is missing`);
+  for (const f of extra) fail(`${lang}/${f} has no en/ counterpart`);
+  for (const f of byLang.en.filter((f) => byLang[lang].includes(f))) {
+    try {
+      const a = parseSection(idOf(f), readFileSync(join(root, 'en', f), 'utf8'));
+      const b = parseSection(idOf(f), readFileSync(join(root, lang, f), 'utf8'));
+      if (a.quiz.length !== b.quiz.length) fail(`${f}: ${a.quiz.length} questions in en, ${b.quiz.length} in ${lang}`);
+      a.quiz.forEach((q, i) => {
+        const r = b.quiz[i];
+        if (r && (q.options.length !== r.options.length || q.answers.join() !== r.answers.join()))
+          fail(`${f}: question ${i + 1} differs between en and ${lang} (options or answers)`);
+      });
+      if (!!a.exercise !== !!b.exercise) fail(`${f}: exercise present in only one language`);
+      if (a.exercise?.preview !== b.exercise?.preview) fail(`${f}: different preview component`);
+    } catch (e) {
+      fail(`${f}: ${e.message}`);
+    }
+  }
+}
+console.log(problems ? '' : `  ✓ ${LANGS.join(' / ')} aligned (${byLang.en.length} sections)`);
+
+// --- run every exercise -------------------------------------------------------------------------
+const files = all.filter((f) => f.includes(filter)).map((f) => join(root, f));
 
 const host = `<!doctype html><html><body><iframe id="f" src="/runner/index.html"></iframe><script>
 let id = 0; const pending = {};
@@ -53,32 +92,26 @@ for (const channel of ['msedge', 'chrome']) {
     /* try next */
   }
 }
-if (!browser) throw new Error('Ni Edge ni Chrome trouvés');
+if (!browser) throw new Error('Neither Edge nor Chrome found');
 
 const page = await browser.newPage();
 await page.goto(`http://localhost:${server.address().port}/host`);
 await page.evaluate(() => window.ready);
 
-let problems = 0;
-const fail = (msg) => {
-  problems++;
-  console.log('  ✗ ' + msg);
-};
-
 for (const file of files) {
-  const id = file.split(/[\\/]/).pop().replace(/^\d+-/, '').replace(/\.md$/, '');
+  const lang = relative(root, file).split(/[\\/]/)[0];
   console.log(relative('.', file));
   let section;
   try {
-    section = parseSection(id, readFileSync(file, 'utf8'));
+    section = parseSection(idOf(file.replace(/\\/g, '/')), readFileSync(file, 'utf8'));
   } catch (e) {
-    fail('parse : ' + e.message);
+    fail('parse: ' + e.message);
     continue;
   }
-  if (section.quiz.length === 0) fail('pas de QCM');
+  if (section.quiz.length === 0) fail('no quiz');
   const ex = section.exercise;
   if (!ex) {
-    fail("pas d'exercice");
+    fail('no exercise');
     continue;
   }
   for (const [what, code] of [
@@ -90,27 +123,28 @@ for (const file of files) {
       tests: ex.tests,
       preview: ex.preview,
       previewInputs: ex.previewInputs,
+      lang,
     });
     const passed = r.results.filter((t) => t.ok).length;
     const total = r.results.length;
     if (what === 'solution') {
       if (r.fatal || total === 0 || passed !== total) {
-        fail(`solution : ${r.fatal ?? `${passed}/${total}`}`);
+        fail(`solution: ${r.fatal ?? `${passed}/${total}`}`);
         for (const t of r.results.filter((t) => !t.ok)) console.log(`      - ${t.name} — ${t.error}`);
         for (const l of r.logs.filter((l) => l.level !== 'log')) console.log(`      [${l.level}] ${l.text.slice(0, 300)}`);
       } else {
-        console.log(`  ✓ solution ${passed}/${total}${r.hasPreview || !ex.preview ? '' : ' (aperçu KO)'}`);
-        if (ex.preview && !r.hasPreview) fail('aperçu non affiché');
+        console.log(`  ✓ solution ${passed}/${total}`);
+        if (ex.preview && !r.hasPreview) fail('preview not rendered');
       }
     } else if (!r.fatal && passed === total) {
-      fail('le code de départ passe déjà tous les tests');
+      fail('the starter code already passes every test');
     } else {
-      console.log(`  ✓ départ ${r.fatal ? 'ne compile pas' : `${passed}/${total}`}`);
+      console.log(`  ✓ starter ${r.fatal ? 'does not compile' : `${passed}/${total}`}`);
     }
   }
 }
 
 await browser.close();
 server.close();
-console.log(problems ? `\n${problems} problème(s)` : `\n${files.length} section(s) OK`);
+console.log(problems ? `\n${problems} problem(s)` : `\n${files.length} section(s) OK`);
 process.exit(problems ? 1 : 0);
