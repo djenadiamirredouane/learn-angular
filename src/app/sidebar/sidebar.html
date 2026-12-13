@@ -1,0 +1,49 @@
+<header class="brand">
+  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+    <path d="M16 2 3 6.6l2 17.2L16 30l11-6.2 2-17.2z" fill="currentColor" />
+    <path d="M16 6.2 9 22h2.6l1.4-3.5h6l1.4 3.5H23L16 6.2zm-2 10.2 2-5 2 5z" fill="var(--sidebar-bg)" />
+  </svg>
+  <div>
+    <div class="brand-name">Learn Angular</div>
+    <div class="brand-sub">cours · QCM · exercices</div>
+  </div>
+</header>
+
+<div class="overall">
+  <div class="overall-line">
+    <span>Progression</span>
+    <span>{{ progress.doneCount() }}/{{ progress.total }}</span>
+  </div>
+  <div class="meter" role="progressbar" [attr.aria-valuenow]="percent()" aria-valuemin="0" aria-valuemax="100">
+    <div class="meter-fill" [style.width.%]="percent()"></div>
+  </div>
+</div>
+
+<nav class="chapters">
+  @for (ch of chapters; track ch.id; let ci = $index) {
+    <section class="chapter" [class.open]="isOpen(ch.id)">
+      <button class="chapter-head" (click)="toggle(ch.id)" [attr.aria-expanded]="isOpen(ch.id)">
+        <span class="chapter-num">{{ ci + 1 }}</span>
+        <span class="chapter-title">{{ ch.title }}</span>
+        <span class="chapter-count">{{ chapterDone(ch.sections) }}/{{ ch.sections.length }}</span>
+      </button>
+      @if (isOpen(ch.id)) {
+        <ul>
+          @for (s of ch.sections; track s.id) {
+            @let st = state(s);
+            <li>
+              <a [routerLink]="['/lesson', s.id]" routerLinkActive="active">
+                <span class="status" [class]="st" [attr.title]="st === 'done' ? 'Terminé' : st === 'partial' ? 'En cours' : 'À faire'"></span>
+                {{ s.title }}
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+</nav>
+
+<footer class="foot">
+  <button class="link" (click)="resetProgress()">Réinitialiser la progression</button>
+</footer>

@@ -1,0 +1,64 @@
+@if (ref(); as r) {
+  @for (current of [r]; track current.section.id) {
+    <div class="lesson-scroll">
+      <article class="lesson">
+        <p class="crumb">Chapitre {{ current.chapterIndex + 1 }} · {{ current.chapter.title }}</p>
+        <h1>{{ current.section.title }}</h1>
+        <div class="prose" [innerHTML]="current.section.lesson | md"></div>
+
+        <nav class="pager">
+          @if (prev(); as p) {
+            <a class="pager-link" [routerLink]="['/lesson', p.section.id]">
+              <span class="pager-dir">← Précédent</span>
+              <span class="pager-title">{{ p.section.title }}</span>
+            </a>
+          } @else {
+            <span></span>
+          }
+          @if (next(); as n) {
+            <a class="pager-link next" [routerLink]="['/lesson', n.section.id]">
+              <span class="pager-dir">Suivant →</span>
+              <span class="pager-title">{{ n.section.title }}</span>
+            </a>
+          }
+        </nav>
+      </article>
+    </div>
+
+    <aside class="workspace">
+      <div class="tabs" role="tablist">
+        @if (current.section.exercise) {
+          <button role="tab" class="tab" [class.active]="tab() === 'exercise'" [attr.aria-selected]="tab() === 'exercise'" (click)="tab.set('exercise')">
+            Exercice
+            @if (status().exerciseDone) {
+              <span class="dot ok" aria-label="validé"></span>
+            }
+          </button>
+        }
+        <button role="tab" class="tab" [class.active]="tab() === 'quiz'" [attr.aria-selected]="tab() === 'quiz'" (click)="tab.set('quiz')">
+          QCM
+          <span class="count">{{ current.section.quiz.length }}</span>
+          @if (status().quizDone) {
+            <span class="dot ok" aria-label="réussi"></span>
+          }
+        </button>
+      </div>
+
+      <div class="workspace-body">
+        @if (current.section.exercise; as ex) {
+          <app-exercise-panel [class.hidden]="tab() !== 'exercise'" [sectionId]="current.section.id" [exercise]="ex" />
+        }
+        @if (tab() === 'quiz') {
+          <app-quiz [sectionId]="current.section.id" [questions]="current.section.quiz" />
+        }
+      </div>
+    </aside>
+  }
+} @else {
+  <div class="lesson-scroll">
+    <article class="lesson">
+      <h1>Section introuvable</h1>
+      <p><a routerLink="/">Retour au début</a></p>
+    </article>
+  </div>
+}

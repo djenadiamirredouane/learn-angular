@@ -1,0 +1,56 @@
+{
+    "name": "learn-angular",
+    "version": "0.0.0",
+    "scripts": {
+        "ng": "ng",
+        "start": "ng serve",
+        "build": "ng build",
+        "watch": "ng build --watch --configuration development",
+        "test": "ng test",
+        "build:runner": "node scripts/build-runner.mjs",
+        "prestart": "npm run build:runner",
+        "prebuild": "npm run build:runner",
+        "check:exercises": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-exercises.mjs"
+    },
+    "prettier": {
+        "printWidth": 100,
+        "singleQuote": true,
+        "overrides": [
+            {
+                "files": "*.html",
+                "options": {
+                    "parser": "angular"
+                }
+            }
+        ]
+    },
+    "private": true,
+    "packageManager": "npm@10.9.3",
+    "dependencies": {
+        "@angular/common": "^21.0.0",
+        "@angular/compiler": "^21.0.0",
+        "@angular/core": "^21.0.0",
+        "@angular/forms": "^21.0.0",
+        "@angular/platform-browser": "^21.0.0",
+        "@angular/router": "^21.0.0",
+        "@codemirror/commands": "^6.11.2",
+        "@codemirror/lang-html": "^6.4.12",
+        "@codemirror/lang-javascript": "^6.2.5",
+        "@codemirror/state": "^6.7.6",
+        "@codemirror/theme-one-dark": "^6.1.3",
+        "@codemirror/view": "^6.44.3",
+        "codemirror": "^6.0.2",
+        "highlight.js": "^11.12.0",
+        "marked": "^18.4.1",
+        "rxjs": "~7.8.0",
+        "tslib": "^2.3.0"
+    },
+    "devDependencies": {
+        "@angular/build": "^21.0.4",
+        "@angular/cli": "^21.0.4",
+        "@angular/compiler-cli": "^21.0.0",
+        "esbuild": "^0.28.2",
+        "playwright-core": "^1.66.0",
+        "typescript": "~5.9.2"
+    }
+}
